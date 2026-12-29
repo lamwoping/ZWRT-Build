@@ -17,15 +17,11 @@ on:
       timezone: "Asia/Shanghai"
   workflow_dispatch:
     inputs:
-      # ---------- 默认勾选：这三台一次全编 ----------
+      # ---------- 本仓库只编这三台光猫，默认全勾 ----------
       dev_star_sg350h:
         description: 'SG350H'
         type: boolean
         default: true
-      dev_zte_g7615:
-        description: 'G7615'
-        type: boolean
-        default: false
       dev_zte_f7005mv3:
         description: 'F7005MV3'
         type: boolean
@@ -34,60 +30,7 @@ on:
         description: 'G7615AV5'
         type: boolean
         default: true
-      # ---------- 其他光猫 ----------
-      dev_zte_f7005tv3:
-        description: 'F7005TV3'
-        type: boolean
-        default: false
-      dev_cmdc_hx5-9salite:
-        description: 'HX5-9saLite'
-        type: boolean
-        default: false
-      dev_skyworth_sk-d840n:
-        description: 'SK-D840N'
-        type: boolean
-        default: false
-      dev_skyworth_sk-d849n-cu:
-        description: 'SK-D849N CU'
-        type: boolean
-        default: false
-      dev_zte_f7015uv3b:
-        description: 'F7015UV3b'
-        type: boolean
-        default: false
-      dev_zte_f7015tv3:
-        description: 'F7015TV3'
-        type: boolean
-        default: false
-      dev_zte_f7615uv3b:
-        description: 'F7615UV3b'
-        type: boolean
-        default: false
-      dev_zte_f7615mv3:
-        description: 'F7615MV3（仅 itb）'
-        type: boolean
-        default: false
-      dev_zte_f7615mv30:
-        description: 'F7615MV30'
-        type: boolean
-        default: false
-      dev_zte_g7615v2:
-        description: 'G7615V2'
-        type: boolean
-        default: false
-      dev_zte_g7715v5:
-        description: 'G7715V5'
-        type: boolean
-        default: false
-      # ---------- 路由器 ----------
-      dev_zte_zxslc-sr1010:
-        description: 'SR1010'
-        type: boolean
-        default: false
-      dev_zte_zxslc-sr1010-max:
-        description: 'SR1010 Max'
-        type: boolean
-        default: false
+
       # ---------- 开关 ----------
       release:
         description: '编译成功后创建 Release'
@@ -109,10 +52,16 @@ permissions:
   contents: write
   actions: write
 
+# 同一时间只允许一轮构建在跑：手动触发与定时任务重叠时后来的排队等待，
+# 避免两个 run 并发构建时，先结束那个 run 的 cleanup 把另一个 run 刚发的 Release 当成旧版本删掉
+concurrency:
+  group: build-firmware-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   # 先把勾选的机型汇总成一个矩阵
   #   定时触发（inputs 全空）→ 回落到默认三台
-  #   手动触发但一个都没勾 → 直接报错，不再偷偷编默认机型
+  #   手动触发但一个都没勾 → 直接报错，不再偷偷编默认三台
   prepare:
     name: 汇总机型
     runs-on: ubuntu-22.04
@@ -128,44 +77,16 @@ jobs:
           EVENT: ${{ github.event_name }}
           RUN_NUMBER: ${{ github.run_number }}
           D1: ${{ inputs.dev_star_sg350h }}
-          D2: ${{ inputs.dev_zte_f7005tv3 }}
-          D3: ${{ inputs.dev_zte_f7005mv3 }}
-          D4: ${{ inputs.dev_zte_g7615 }}
-          D5: ${{ inputs.dev_zte_g7615av5 }}
-          D6: ${{ inputs.dev_cmdc_hx5-9salite }}
-          D7: ${{ inputs.dev_skyworth_sk-d840n }}
-          D8: ${{ inputs.dev_skyworth_sk-d849n-cu }}
-          D9: ${{ inputs.dev_zte_f7015uv3b }}
-          D10: ${{ inputs.dev_zte_f7015tv3 }}
-          D11: ${{ inputs.dev_zte_f7615uv3b }}
-          D12: ${{ inputs.dev_zte_g7615v2 }}
-          D13: ${{ inputs.dev_zte_g7715v5 }}
-          D14: ${{ inputs.dev_zte_zxslc-sr1010 }}
-          D15: ${{ inputs.dev_zte_zxslc-sr1010-max }}
-          D16: ${{ inputs.dev_zte_f7615mv3 }}
-          D17: ${{ inputs.dev_zte_f7615mv30 }}
+          D2: ${{ inputs.dev_zte_f7005mv3 }}
+          D3: ${{ inputs.dev_zte_g7615av5 }}
         run: |
           set -euo pipefail
           list=""
-          [ "$D1"  = "true" ] && list="$list star_sg350h"
-          [ "$D2"  = "true" ] && list="$list zte_f7005tv3"
-          [ "$D3"  = "true" ] && list="$list zte_f7005mv3"
-          [ "$D4"  = "true" ] && list="$list zte_g7615"
-          [ "$D5"  = "true" ] && list="$list zte_g7615av5"
-          [ "$D6"  = "true" ] && list="$list cmdc_hx5-9salite"
-          [ "$D7"  = "true" ] && list="$list skyworth_sk-d840n"
-          [ "$D8"  = "true" ] && list="$list skyworth_sk-d849n-cu"
-          [ "$D9"  = "true" ] && list="$list zte_f7015uv3b"
-          [ "$D10" = "true" ] && list="$list zte_f7015tv3"
-          [ "$D11" = "true" ] && list="$list zte_f7615uv3b"
-          [ "$D12" = "true" ] && list="$list zte_g7615v2"
-          [ "$D13" = "true" ] && list="$list zte_g7715v5"
-          [ "$D14" = "true" ] && list="$list zte_zxslc-sr1010"
-          [ "$D15" = "true" ] && list="$list zte_zxslc-sr1010-max"
-          [ "$D16" = "true" ] && list="$list zte_f7615mv3"
-          [ "$D17" = "true" ] && list="$list zte_f7615mv30"
+          [ "$D1" = "true" ] && list="$list star_sg350h"
+          [ "$D2" = "true" ] && list="$list zte_f7005mv3"
+          [ "$D3" = "true" ] && list="$list zte_g7615av5"
 
-          # 回落只对定时触发生效：手动触发全不勾是「没想好」，不是「要默认机型」
+          # 回落只对定时触发生效：手动触发全不勾是「没想好」，不是「要默认三台」
           if [ -z "${list// /}" ]; then
             if [ "$EVENT" = "schedule" ]; then
               list="star_sg350h zte_f7005mv3 zte_g7615av5"
@@ -729,7 +650,9 @@ jobs:
   cleanup:
     name: 清理旧产物
     needs: [prepare, build]
-    if: ${{ always() && !inputs.check_only }}
+    # 必须带 !cancelled()：被取消的 run（如手动 run 跑着时把同时启动的定时 run 取消）
+    # 之前也会执行 always() 清理，会把另一个 run 刚发布的 Release 误删
+    if: ${{ always() && !cancelled() && !inputs.check_only }}
     runs-on: ubuntu-22.04
     timeout-minutes: 15
     env:
@@ -791,8 +714,12 @@ jobs:
               done
 
             # 2) Release：tag 形如 <device>-<yymmdd-HHMM>，连 tag 一起删
+            #    不能按 createdAt 排序：实测多个 Release 的 createdAt 会完全相同，平局导致刚发布的新版本被当成旧版删掉；
+            #    改按 tag 自带的构建时间戳排序，保证永远保留最新的 KEEP_REL 个
             jq -r --arg re "^${dev}-[0-9]{6}-[0-9]{4}$" --argjson k "$KEEP_REL" \
-              'sort_by(.createdAt) | reverse | map(select(.tagName | test($re))) | .[$k:] | .[].tagName' "$REL" |
+              'map(select(.tagName | test($re)))
+               | sort_by(.tagName | capture("-(?<ts>[0-9]{6}-[0-9]{4})$").ts)
+               | reverse | .[$k:] | .[].tagName' "$REL" |
             while read -r tag; do
               [ -n "$tag" ] || continue
               echo "  删 release $tag"
