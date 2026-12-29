@@ -321,6 +321,19 @@ jobs:
           done < packages.extra.conf
           echo "[OK] 外部插件已放入 package/（已按仓库复用 clone）"
 
+          # luci.mk 只认 po/zh_Hans、po/zh_Hant；老插件用的 po/zh-cn 会被直接忽略，
+          # 对应语言包根本不会生成（表现就是界面没有中文）。这里补一份标准目录。
+          while IFS= read -r -d '' d; do
+            case "$(basename "$d")" in
+              zh-cn) t="$(dirname "$d")/zh_Hans" ;;
+              zh-tw) t="$(dirname "$d")/zh_Hant" ;;
+              *) continue ;;
+            esac
+            [ -d "$t" ] && continue
+            cp -a "$d" "$t"
+            echo "[i] 补齐语言目录: $d -> $t"
+          done < <(find package -type d \( -path "*/po/zh-cn" -o -path "*/po/zh-tw" \) -print0)
+
       - name: 写入基础配置并锁定机型
         run: |
           set -euo pipefail
