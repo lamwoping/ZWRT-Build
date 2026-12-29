@@ -37,4 +37,15 @@ case "$DISTRIB_TARGET" in
 	;;
 esac
 
+# 首次启动把 root 密码设为 password；仅当密码位为空时才写，用户之后改过的密码不会被覆盖
+if [ -f /etc/shadow ]; then
+	enc="$(awk -F: '$1=="root"{print $2}' /etc/shadow 2>/dev/null)"
+	case "$enc" in
+		""|"!"|"*"|"x")
+			printf 'password\npassword\n' | passwd root >/dev/null 2>&1
+			echo "[i] root 初始密码已设为 password"
+			;;
+	esac
+fi
+
 exit 0
