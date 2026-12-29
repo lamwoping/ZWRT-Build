@@ -320,6 +320,7 @@ jobs:
             fi
           done < packages.extra.conf
           echo "[OK] 外部插件已放入 package/（已按仓库复用 clone）"
+          
 
           # luci.mk 只认 po/zh_Hans、po/zh_Hant；老插件用的 po/zh-cn 会被直接忽略，
           # 对应语言包根本不会生成（表现就是界面没有中文）。这里补一份标准目录。
@@ -346,7 +347,18 @@ jobs:
           CONFIG_LUCI_LANG_zh_Hans=y
           CONFIG_DEVEL=y
           CONFIG_CCACHE=y
-          EOF
+# luci.mk 只认 po/zh_Hans / po/zh_Hant，老插件用的 po/zh-cn 会被忽略，
+          # 那样语言包根本不会生成（现象就是界面没有中文），这里补一份标准目录
+          while IFS= read -r -d '' d; do
+            case "$(basename "$d")" in
+              zh-cn) t="$(dirname "$d")/zh_Hans" ;;
+              zh-tw) t="$(dirname "$d")/zh_Hant" ;;
+              *) continue ;;
+            esac
+            [ -d "$t" ] && continue
+            cp -a "$d" "$t"
+            echo "[i] 补齐语言目录: $d -> $t"
+          done < <(find package -type d \( -path "*/po/zh-cn" -o -path "*/po/zh-tw" \) -print0)          EOF
           make defconfig
           grep -q "^CONFIG_TARGET_zte_zx279133_DEVICE_${DEVICE}=y" .config \
             || { echo "::error::机型 ${DEVICE} 未生效：名称拼错，或当前源码还没有这个机型（先 Sync fork）"; exit 1; }
