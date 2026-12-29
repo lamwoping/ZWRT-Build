@@ -149,16 +149,42 @@ jobs:
                       /usr/local/share/boost /usr/local/.ghcup /usr/share/swift || true
           df -h /
 
+      # 依赖安装：apt 与外部脚本都加超时和重试，避免 runner 网络抖动把整步拖死
+      # （之前出现过 apt 卡住 3 小时导致 run 被手动取消）
       - name: 安装编译依赖
         if: ${{ !inputs.check_only }}
+        timeout-minutes: 30
         env:
           DEBIAN_FRONTEND: noninteractive
         run: |
-          set -e
-          sudo apt-get -yqq update
-          sudo bash -c 'bash <(curl -sL https://build-scripts.immortalwrt.org/init_build_environment.sh)'
-          sudo apt-get -yqq install ccache dos2unix file zstd
+          set -euo pipefail
+          APT_OPTS=(-o Acquire::Retries=5 -o Acquire::http::Timeout=30 -o Acquire::https::Timeout=30)
+          CURL_OPTS=(--retry 5 --retry-delay 5 --retry-all-errors --connect-timeout 20 --max-time 900)
+          ENV_SCRIPT=https://build-scripts.immortalwrt.org/init_build_environment.sh
+
+          echo "[i] $(date +%T) apt update"
+          timeout 600 sudo apt-get "${APT_OPTS[@]}" -yqq update || {
+            echo "[!] apt update 失败，20s 后重试"
+            sleep 20
+            timeout 600 sudo apt-get "${APT_OPTS[@]}" -yqq update
+          }
+
+          echo "[i] $(date +%T) 安装上游依赖脚本"
+          sudo bash -c "$(curl -sSfL "${CURL_OPTS[@]}" "$ENV_SCRIPT")" || {
+            echo "[!] 依赖脚本失败，20s 后重试"
+            sleep 20
+            sudo bash -c "$(curl -sSfL "${CURL_OPTS[@]}" "$ENV_SCRIPT")"
+          }
+
+          echo "[i] $(date +%T) 补装常用工具"
+          timeout 900 sudo apt-get "${APT_OPTS[@]}" -yqq install ccache dos2unix file zstd || {
+            echo "[!] 补装失败，20s 后重试"
+            sleep 20
+            timeout 900 sudo apt-get "${APT_OPTS[@]}" -yqq install ccache dos2unix file zstd
+          }
+
           sudo timedatectl set-timezone Asia/Shanghai
+          echo "[i] $(date +%T) 依赖安装完成"
 
       - name: 检出构建配置仓库
         uses: actions/checkout@v4
