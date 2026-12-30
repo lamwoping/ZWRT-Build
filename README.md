@@ -19,16 +19,17 @@
 |---|---|
 | 管理地址 | **http://192.168.1.1/**（HTTP，端口 `80`；HTTPS 未启用，浏览器直接开就行） |
 | 登录用户名 | **`root`** |
-| 登录密码 | **空** —— 首次打开页面，密码框什么都不填，直接点「登录」即可 |
-| SSH | `ssh root@192.168.1.1`（端口 `22`，只监听 LAN）；**空密码不能走 SSH**，dropbear 会拒绝空口令，请先在网页里设好密码 |
+| 登录密码 | **`password`** —— 首次开机会由 `files/etc/uci-defaults/99-root-password` 自动写入，登录后请立刻修改 |
+| SSH | `ssh root@192.168.1.1`（端口 `22`，只监听 LAN），同样用 `root` / `password` |
 | 改密码 | LuCI「系统 → 管理权」设新密码，或 SSH/串口执行 `passwd` |
 
 几点说明：
 
 - 电脑要接在光猫的 **LAN 口**（或 G7615AV5 的无线），网卡设自动获取 DHCP 即可，网关就是 `192.168.1.1`。
-- 本仓库 `files/` 里**没有**放 `etc/config/network` 和 `etc/shadow`，所以地址与空密码都是上游默认值；如果你自己往 `files/` 放了这两个文件，会以你放的为准（Release 说明里的「登录密码」一栏也会跟着变）。
+- 密码是在**首次启动**时写入的（脚本只在 root 密码为空时生效），所以升级保留配置、或你后来自己改过密码，都不会被覆盖回 `password`。
+- 本仓库 `files/` 里**没有**放 `etc/config/network` 和 `etc/shadow`，LAN 地址仍是上游默认的 `192.168.1.1`；若你以后往 `files/` 放 `etc/shadow`，会以你放的为准（Release 说明的「登录密码」一栏也会跟着变）。
 - **G7615AV5 带无线**：WiFi 默认是 OpenWrt 通用初值（SSID `OpenWrt`、不加密），刷完请立刻进「网络 → 无线」改 SSID 并加 WPA2/WPA3 密码。F7005MV3 与 SG350H 没有无线，不需要这一步。
-- 空密码只适合内网第一次进去用，**改完密码再接入网络**。
+- `password` 只是出厂默认，**登录后第一时间改掉，再接入外网**。
 
 ---
 
@@ -136,12 +137,13 @@ Release 说明里会写明本次实际编的上游短 commit，方便复现。
 基线就是 `plugins.conf` 里现有的内容（对齐 cheneylaw），要点：
 
 - **仓库自带、默认未选中**：`luci-app-zte-iptv`、`luci-app-zte-oc`、`luci-app-prism`、`luci-app-zmesh`、`luci-app-lumen`、`luci-app-ttyd`、`luci-app-zwrt-update`、EasyTier、`natmap` 等
-- **主题**：Design（上游默认）、Vantage、MaoFan、Carbon、Lusion；Bootstrap 及 argon 等被显式 `-` 关掉
+- **主题**：Design（上游默认）、Vantage、MaoFan、Lusion；Bootstrap、argon、Carbon 等已移除或被 `-` 关掉
+- **SMB 共享**：用 `luci-app-samba4`（samba4 后端），已弃用 `luci-app-ksmbd`
 - **默认已带、不用写**：LuCI 基础、`luci-app-zte-pon`/`zte-sqm`、`zte-core`、`npu-qos`、内核 kmod 等（清单头部有对照表）
 
 **加**：在 `plugins.conf` 写包名（`#` 开头的先取消注释）。
 **减**：写 `-包名`；被设备 `DEVICE_PACKAGES` 强行 select 的减不掉，只会给 `::warning::`。
-**只给一台加**：建 `plugins-<Profile>.conf`，如 `plugins-zte_g7615av5.conf`，优先级高于 `plugins.conf`。
+**只给一台加**：建 `plugins-<Profile>.conf`，如 `plugins-zte_g7615av5.conf`，优先级高于 `plugins.conf`。目前 G7615AV5 专属的有 `luci-app-wifihistory`（无线连接历史）和 `luci-app-wifischedule`（定时开关 WiFi）——只有它带无线，另外两台不编这两个。
 
 本仓库相对基线额外开了 `luci-app-filetransfer`（文件传输），并把 `luci-app-nikki` 留成注释——要用就取消注释，来源已在 `packages.extra.conf`。
 
@@ -169,7 +171,7 @@ zwrt-<版本>-<时间戳>-zte-zx279133-<机型>-initramfs.itb            U-Boot 
 3. `sysupgrade.bin` 系统内升级；`initramfs.itb` 用于 U-Boot / 救砖
 4. 首次登录立刻改密码
 
-管理地址 `192.168.1.1`、用户 `root`、密码空的具体说明见上面「默认登录信息」。刷机有风险，务必备份。
+管理地址 `192.168.1.1`、用户 `root`、密码 `password` 的具体说明见上面「默认登录信息」，登录后立刻改密码。刷机有风险，务必备份。
 
 ---
 
