@@ -138,7 +138,7 @@ Release 说明里会写明本次实际编的上游短 commit，方便复现。
 
 - **仓库自带、默认未选中**：`luci-app-zte-iptv`、`luci-app-zte-oc`、`luci-app-prism`、`luci-app-zmesh`、`luci-app-lumen`、`luci-app-ttyd`、`luci-app-zwrt-update`、EasyTier、`natmap` 等
 - **主题**：Design（上游默认）、Vantage、MaoFan、Lusion；Bootstrap、argon、Carbon 等已移除或被 `-` 关掉
-- **SMB 共享**：用 `luci-app-samba4`（samba4 后端），已弃用 `luci-app-ksmbd`
+- **SMB 共享**：用 `luci-app-ksmbd`（内核态，轻量）；samba4 留作备选，要用就把 `luci-app-samba4` 取消注释、把 ksmbd 那行关掉
 - **默认已带、不用写**：LuCI 基础、`luci-app-zte-pon`/`zte-sqm`、`zte-core`、`npu-qos`、内核 kmod 等（清单头部有对照表）
 
 **加**：在 `plugins.conf` 写包名（`#` 开头的先取消注释）。
