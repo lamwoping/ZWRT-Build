@@ -588,8 +588,10 @@ jobs:
           fi
 
           # ---------- 2) 账号 / 密码 ----------
-          PW_DESC="空密码（首次登录时密码框留空即可，SSH 同样免密）"
-          if [ -f files/etc/shadow ] && [ -n "$(grep -m1 '^root:' files/etc/shadow | cut -d: -f2)" ]; then
+          PW_DESC="空密码（首次登录时密码框留空即可）"
+          if [ -f files/etc/uci-defaults/99-root-password ]; then
+            PW_DESC="**password**（首次启动自动写入，登录后请立刻修改）"
+          elif [ -f files/etc/shadow ] && [ -n "$(grep -m1 '^root:' files/etc/shadow | cut -d: -f2)" ]; then
             PW_DESC="已设置自定义密码（公开仓库不显示明文，见 files/etc/shadow）"
           fi
 
