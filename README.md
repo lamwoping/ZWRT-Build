@@ -137,7 +137,8 @@ Release 说明里会写明本次实际编的上游短 commit，方便复现。
 基线就是 `plugins.conf` 里现有的内容（对齐 cheneylaw），要点：
 
 - **仓库自带、默认未选中**：`luci-app-zte-iptv`、`luci-app-zte-oc`、`luci-app-prism`、`luci-app-zmesh`、`luci-app-lumen`、`luci-app-ttyd`、`luci-app-zwrt-update`、EasyTier、`natmap` 等
-- **主题**：Design（上游默认）、Vantage、MaoFan、Lusion；Bootstrap、argon、Carbon 等已移除或被 `-` 关掉
+- **主题**：Design（上游默认）、MaoFan、Lusion；Vantage 主题与它的实时仪表盘已按上游 `14062a7` 用 `-` 关掉，Bootstrap、argon、Carbon 等也已移除或被 `-` 关掉
+- **WireGuard 菜单**：ZX279133/ZX279132 平台在 target 层 `select` 强制编入 WireGuard 三件套，`plugins.conf` 减不掉；`files/etc/uci-defaults/99-hide-wireguard` 在首次启动删掉 `luci-proto-wireguard` 的菜单 JSON，只隐藏「状态 → WireGuard」入口，内核模块与接口协议选项照旧
 - **SMB 共享**：用 `luci-app-ksmbd`（内核态，轻量）；samba4 留作备选，要用就把 `luci-app-samba4` 取消注释、把 ksmbd 那行关掉
 - **默认已带、不用写**：LuCI 基础、`luci-app-zte-pon`/`zte-sqm`、`zte-core`、`npu-qos`、内核 kmod 等（清单头部有对照表）
 
@@ -148,6 +149,8 @@ Release 说明里会写明本次实际编的上游短 commit，方便复现。
 本仓库相对基线额外开了 `luci-app-filetransfer`（文件传输），并把 `luci-app-nikki` 留成注释——要用就取消注释，来源已在 `packages.extra.conf`。
 
 新插件不在主树/默认 feed 里时：单包写 `packages.extra.conf`（`包名 仓库地址 [子目录]`），整仓 feed 写 `feeds.extra.conf`（`src-git 名字 地址`）。写完先 `check_only`。
+
+**预编译包**：仓库根的 `prebuilt/<包名>/` 只要带 `Makefile` 和 `files/`，构建时会整目录拷进 `package/`（工作流「追加预编译包」步骤），不需要额外 feed。现在这个目录为空，是给 Prism-RS（`pig`）这类只发 `.apk` 的闭源包预留的口子——真要用时把 apk 解包进 `prebuilt/pig/files/` 并在 `plugins.conf` 写 `pig` 即可。
 
 ---
 
