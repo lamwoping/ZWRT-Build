@@ -43,6 +43,7 @@ ZWRT-Build/
 ├── packages.extra.conf                     # 上游没有、需从 GitHub 拉源码的包
 ├── feeds.extra.conf                        # 可选：额外 feed
 ├── files/                                  # 覆盖到固件根目录的文件（主题默认值等）
+├── prebuilt/                               # 预编译包（pig = Prism-RS，含留档 apk）
 └── README.md
 ```
 
@@ -53,6 +54,7 @@ ZWRT-Build/
 | `packages.extra.conf` | `包名 仓库地址 包目录` | 外部插件不可用 |
 | `feeds.extra.conf` | 追加 `src-git` feed | 只用上游默认 feed |
 | `files/` | 覆盖到固件根目录 | 用上游默认配置 |
+| `prebuilt/<包名>/` | 带 `Makefile` 的预编译包直接进 `package/` | Prism-RS 不可用 |
 
 ---
 
@@ -136,7 +138,7 @@ Release 说明里会写明本次实际编的上游短 commit，方便复现。
 
 基线就是 `plugins.conf` 里现有的内容（对齐 cheneylaw），要点：
 
-- **仓库自带、默认未选中**：`luci-app-zte-iptv`、`luci-app-zte-oc`、`luci-app-prism`、`luci-app-zmesh`、`luci-app-lumen`、`luci-app-ttyd`、`luci-app-zwrt-update`、EasyTier、`natmap` 等
+- **仓库自带、默认未选中**：`luci-app-zte-iptv`、`luci-app-zte-oc`、`pig`（Prism-RS）、`luci-app-zmesh`、`luci-app-lumen`、`luci-app-ttyd`、`luci-app-zwrt-update`、EasyTier、`natmap` 等
 - **主题**：Design（上游默认）、MaoFan、Lusion；Vantage 主题与它的实时仪表盘已按上游 `14062a7` 用 `-` 关掉，Bootstrap、argon、Carbon 等也已移除或被 `-` 关掉
 - **WireGuard 菜单**：ZX279133/ZX279132 平台在 target 层 `select` 强制编入 WireGuard 三件套，`plugins.conf` 减不掉；`files/etc/uci-defaults/99-hide-wireguard` 在首次启动删掉 `luci-proto-wireguard` 的菜单 JSON，只隐藏「状态 → WireGuard」入口，内核模块与接口协议选项照旧
 - **SMB 共享**：用 `luci-app-ksmbd`（内核态，轻量）；samba4 留作备选，要用就把 `luci-app-samba4` 取消注释、把 ksmbd 那行关掉
@@ -150,7 +152,12 @@ Release 说明里会写明本次实际编的上游短 commit，方便复现。
 
 新插件不在主树/默认 feed 里时：单包写 `packages.extra.conf`（`包名 仓库地址 [子目录]`），整仓 feed 写 `feeds.extra.conf`（`src-git 名字 地址`）。写完先 `check_only`。
 
-**预编译包**：仓库根的 `prebuilt/<包名>/` 只要带 `Makefile` 和 `files/`，构建时会整目录拷进 `package/`（工作流「追加预编译包」步骤），不需要额外 feed。现在这个目录为空，是给 Prism-RS（`pig`）这类只发 `.apk` 的闭源包预留的口子——真要用时把 apk 解包进 `prebuilt/pig/files/` 并在 `plugins.conf` 写 `pig` 即可。
+**预编译包（Prism-RS / `pig`）**：仓库根的 `prebuilt/<包名>/` 只要带 `Makefile` 和 `files/`，构建时会整目录拷进 `package/`（工作流「追加预编译包」步骤），不需要额外 feed。
+
+- 现在 `prebuilt/` 里就装着 `pig`：`prebuilt/pig/files/` 是从 WZFX 官方 `Prism-RS-WZFX-2.0.0-r121.apk` 里解出来的完整根目录（`/usr/libexec/prism-rs` 一整套脚本、`/etc/init.d` 服务、`/www/luci-static/resources/view/prism_rs` 面板），`core/` 下是 Concord 核心（30.4 MB 可执行文件）与 mihomo 包装脚本
+- 原始安装包 `prebuilt/Prism-RS-WZFX-2.0.0-r121.apk`（19.3 MB）只留档，不参与打包，方便日后核对或重新解包
+- 整个 `prebuilt/` 约 60 MB，其中 50 MB 是这个包；它替代了原来的 `luci-app-prism`（旧版前端），`plugins.conf` 里已由 `pig` 顶替，固件里不会再出现旧 Prism
+- **升级 Prism-RS**：用新的 `.apk` 替换留档 → 解包覆盖 `prebuilt/pig/files/` → 同步改 `prebuilt/pig/Makefile` 的 `PKG_VERSION` / `PKG_RELEASE`
 
 ---
 
