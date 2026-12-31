@@ -18,7 +18,6 @@ define Package/pig
   CATEGORY:=Network
   TITLE:=Prism-RS (Prism Rs) prebuilt
   DEPENDS:=+curl +ca-bundle
-  PROVIDES:=pig-any
 endef
 
 define Package/pig/description
@@ -33,15 +32,17 @@ define Package/pig/conffiles
 endef
 
 define Build/Prepare
-	mkdir -p $(PKG_BUILD_DIR)
-	$(CP) ./files/. $(PKG_BUILD_DIR)/
+	mkdir -p $(PKG_BUILD_DIR)/rootfs
+	$(CP) ./files/. $(PKG_BUILD_DIR)/rootfs/
 endef
 
 define Build/Compile
 endef
 
+# 安装阶段 cwd 就是 $(PKG_BUILD_DIR)，不能把 $(PKG_BUILD_DIR)/. 往它的子目录 $(1) 里拷
+# （cp 会报 cannot copy a directory into itself），统一从 rootfs/ 子目录安装
 define Package/pig/install
-	$(CP) $(PKG_BUILD_DIR)/. $(1)/
+	$(CP) $(PKG_BUILD_DIR)/rootfs/. $(1)/
 endef
 
 $(eval $(call BuildPackage,pig))
