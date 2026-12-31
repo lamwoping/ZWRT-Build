@@ -1,0 +1,15 @@
+#!/bin/sh
+# 把 ksmbd 菜单从「服务 → Network Shares」挪到「网络存储 → Network Shares」
+# luci feed（fxfall/luci）里 luci-app-ksmbd.json 的节点是 admin/services/ksmbd，
+# 这里只改节点路径，菜单分组 title / action / depends 全部沿用包自带的定义。
+
+J=/usr/share/luci/menu.d/luci-app-ksmbd.json
+[ -f "$J" ] || exit 0
+
+if grep -q '"admin/services/ksmbd"' "$J"; then
+	sed -i 's#"admin/services/ksmbd"#"admin/nas/ksmbd"#' "$J"
+	rm -f /tmp/luci-indexcache.* 2>/dev/null
+	rm -rf /tmp/luci-indexcache /tmp/luci-modulecache 2>/dev/null
+fi
+
+exit 0

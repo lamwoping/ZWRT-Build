@@ -1,0 +1,16 @@
+#!/bin/sh
+# Lumen 默认不自启
+# luci-app-lumen 自带 /etc/config/lumen（option enabled '1'），安装段还会 enable + start，
+# 所以固件里默认会建 /etc/rc.d/S96lumen 并拉起 lumend。这里首次启动置 0 并摘掉自启链接。
+# 插件与面板都保留，需要时在 LuCI 打开，或 /etc/init.d/lumen enable && /etc/init.d/lumen start
+
+[ -x /etc/init.d/lumen ] || exit 0
+
+if [ -f /etc/config/lumen ]; then
+	uci -q set lumen.config.enabled='0'
+	uci -q commit lumen
+fi
+
+/etc/init.d/lumen disable >/dev/null 2>&1 || true
+
+exit 0
