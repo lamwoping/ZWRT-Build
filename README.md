@@ -73,7 +73,7 @@ ZWRT-Build/
    ├─ 写版本号（含编译时间戳）、改 openwrt_release 品牌行
    ├─ make download && make -j$(nproc)（ccache，失败回落 make -j1 V=s）
    ├─ 收集产物 → artifact → Release
-   └─ 清理：每机型保留最近 3 次，共享缓存保留 1 份
+   └─ 清理：每机型保留最近 5 次，共享缓存保留 1 份
 ```
 
 关键点：**插件名写错不会白等一小时**。「应用插件清单」那步会对每个包 `grep` 校验，名字不存在或依赖不满足就立刻 `::error::` 退出。`check_only` 只跑上游 clone、feeds、外部插件、配置校验，约 2~5 分钟。
@@ -111,7 +111,7 @@ ZWRT-Build/
 | `dev_zte_f7005mv3` / `dev_zte_g7615av5` / `dev_star_sg350h` | ✅ | 要编哪几台，可多选，并行上限 4 |
 | `release` | ✅ | 编完创建 Release；定时触发总是创建 |
 | `check_only` | ⬜ | 只验证配置不编译，约 2~5 分钟 |
-| `upstream_ref` | 留空 | 分支 / 标签 / commit；留空用 `vars.UPSTREAM_REF` 或 `next` |
+| `upstream_ref` | 留空 | 分支 / 标签 / commit；留空用 `vars.UPSTREAM_REF` 或 `master` |
 
 一个机型都不勾会直接 `::error::` 退出（回落默认三台只对定时触发生效）。
 
@@ -121,7 +121,7 @@ ZWRT-Build/
 
 ## 固定上游版本
 
-不填 `upstream_ref` 时，优先读仓库变量 `UPSTREAM_REF`（Settings → Secrets and variables → Actions → Variables），没有则跟随 `next`。
+不填 `upstream_ref` 时，优先读仓库变量 `UPSTREAM_REF`（Settings → Secrets and variables → Actions → Variables），没有则跟随 `master`。
 
 ```
 upstream_ref: '357a899b0bf5'   # 某个 commit
@@ -159,7 +159,7 @@ zwrt-<版本>-<时间戳>-zte-zx279133-<机型>-initramfs.itb            U-Boot 
 ```
 
 - 时间戳为北京时间 `yymmdd-HHMM`，同一版本号同时写进文件名和 `/etc/openwrt_release`
-- artifact 保留 30 天；Release 每机型保留最近 3 次；dl+ccache 共享缓存只留 1 份
+- artifact 保留 30 天；Release 每机型保留最近 5 次；dl+ccache 共享缓存只留 1 份
 - 每次 Release 附 `packages-<机型>.txt`（完整包清单，约 360 项）与 `config-<机型>.txt`（本次 .config）
 
 ---
