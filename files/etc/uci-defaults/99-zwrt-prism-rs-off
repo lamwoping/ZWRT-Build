@@ -1,0 +1,26 @@
+#!/bin/sh
+# Prism-RS（pig 包）默认不开机自启。
+#
+# 原因：WZFX 分享版自己的 /etc/uci-defaults/99-prism-rs-defaults 会写
+# prism_rs.config.enabled='1' 并给 7 个 init 脚本注册自启（prism-rs、
+# prism-rs-core、prism-rs-core-health、prism-rs-health、prism-rs-banguard、
+# prism-rs-speedtest、rs-selfproxy-detect）。不用透明代理的机型开机白跑一个
+# Concord 核心没有意义，还占内存。
+#
+# 注意：本文件必须排在 99-prism-rs-defaults 之后执行（uci-defaults 按文件名
+# 字典序跑，p < z），否则会被它重新 enable 回来。
+#
+# 要用时在 LuCI「服务 → Prism Rs」里打开开关，或手动：
+#   /etc/init.d/prism-rs enable && /etc/init.d/prism-rs start
+
+if [ -f /etc/config/prism_rs ]; then
+	uci -q set prism_rs.config.enabled='0'
+	uci -q commit prism_rs
+fi
+
+for s in prism-rs prism-rs-core prism-rs-core-health prism-rs-health \
+         prism-rs-banguard prism-rs-speedtest rs-selfproxy-detect; do
+	[ -x "/etc/init.d/$s" ] && "/etc/init.d/$s" disable >/dev/null 2>&1
+done
+
+exit 0
