@@ -359,6 +359,26 @@ jobs:
             echo "[i] 补齐语言目录: $d -> $t"
           done < <(find package -type d \( -path "*/po/zh-cn" -o -path "*/po/zh-tw" \) -print0)
 
+      # 仓库 prebuilt/<包名>/ 下的预编译包目录（含 Makefile 与 files/）直接拷进 package/
+      - name: 追加预编译包（prebuilt/）
+        run: |
+          set -euo pipefail
+          cd "$BUILD_DIR/repo"
+          cfg="$GITHUB_WORKSPACE/cfg"
+          [ -d "$cfg/prebuilt" ] || { echo "[i] 无 prebuilt/，跳过"; exit 0; }
+          found=0
+          for d in "$cfg"/prebuilt/*/; do
+            [ -f "$d/Makefile" ] || continue
+            name=$(basename "$d")
+            rm -rf "package/$name"
+            cp -a "$d" "package/$name"
+            echo "[i] 预编译包 $name -> package/$name"
+            found=1
+          done
+          if [ "$found" = 0 ]; then
+            echo "[i] prebuilt/ 下没有带 Makefile 的包目录"
+          fi
+
       - name: 写入基础配置并锁定机型
         run: |
           set -euo pipefail
