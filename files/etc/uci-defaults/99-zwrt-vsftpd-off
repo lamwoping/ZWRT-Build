@@ -1,0 +1,12 @@
+#!/bin/sh
+# vsftpd 默认不自启
+# immortalwrt/packages 的 vsftpd init 没有 enabled 门控（start() 里直接 service_start），
+# 装完就会监听 0.0.0.0:21，所以这里摘掉自启链接。
+# 需要用时：LuCI「网络存储 → Vsftpd」配好后执行 /etc/init.d/vsftpd enable && /etc/init.d/vsftpd start
+
+[ -x /etc/init.d/vsftpd ] || exit 0
+
+/etc/init.d/vsftpd stop >/dev/null 2>&1 || true
+/etc/init.d/vsftpd disable >/dev/null 2>&1 || true
+
+exit 0
