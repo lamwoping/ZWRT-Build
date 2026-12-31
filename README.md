@@ -126,9 +126,11 @@ ZWRT-Build/
 不填 `upstream_ref` 时，优先读仓库变量 `UPSTREAM_REF`（Settings → Secrets and variables → Actions → Variables），没有则跟随 `master`。
 
 ```
-upstream_ref: '357a899b0bf5'   # 某个 commit
-upstream_ref: 'next'           # 跟随最新
+upstream_ref: '357a899b0bf5'   # 钉某个 commit
+upstream_ref: ''               # 留空 = master（默认，推荐）
 ```
+
+> 上游 `next` 分支已于 2026-12-31 删除（原 `next@0202a35`、`next@264fa5e7b4e9` 等提交现已不属于任何分支）。`upstream_ref` 填 `'next'` 会让构建在「克隆上游源码」阶段直接失败（`git checkout next` 与 `git fetch origin next` 都会失败），不要再填。
 
 Release 说明里会写明本次实际编的上游短 commit，方便复现。
 
