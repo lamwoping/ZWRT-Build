@@ -144,6 +144,7 @@ Release 说明里会写明本次实际编的上游短 commit，方便复现。
 - **Prism-RS 默认不自启**：`pig` 包自带的 `99-prism-rs-defaults` 会把 `enabled` 写成 1 并注册 7 个 init 自启；`files/etc/uci-defaults/99-zwrt-prism-rs-off` 排在它后面执行，把 `prism_rs.config.enabled` 置 0 并 `disable` 掉 `prism-rs`/`prism-rs-core`/`prism-rs-health`/`prism-rs-core-health`/`prism-rs-banguard`/`prism-rs-speedtest`/`rs-selfproxy-detect`。插件和面板都在，需要时在 LuCI「服务 → Prism Rs」打开，或 `/etc/init.d/prism-rs enable && start`
 - **Lumen 默认不自启**：`luci-app-lumen` 自带 `/etc/config/lumen`（`option enabled '1'`），安装段还会 `enable` + `start`，固件里默认会建 `/etc/rc.d/S96lumen` 并拉起 `lumend`；`files/etc/uci-defaults/99-zwrt-lumen-off` 首次启动把它置 0 并摘掉自启链接。插件和面板都在，需要时在 LuCI 打开，或 `/etc/init.d/lumen enable && /etc/init.d/lumen start`
 - **SMB 共享**：用 `luci-app-ksmbd`（内核态，轻量）；samba4 留作备选，要用就把 `luci-app-samba4` 取消注释、把 ksmbd 那行关掉。ksmbd 的菜单在 luci feed 里挂在 `admin/services/ksmbd`（服务），`files/etc/uci-defaults/99-zwrt-ksmbd-menu-nas` 首次启动把节点改成 `admin/nas/ksmbd`，菜单落到「网络存储 → Network Shares」，不重装包、不改包内容
+- **FTP**：用 `luci-app-vsftpd`（`vsftpd` 3.0.5，这个 feed 里是 **no TLS** 版，明文传密码，别对公网开），菜单在「网络存储 → Vsftpd」（Lua 插件，控制器里就写的 `admin/nas/vsftpd`）。vsftpd 的 init 没有 enabled 门控，装完就会监听 `0.0.0.0:21`，`files/etc/uci-defaults/99-zwrt-vsftpd-off` 首次启动摘掉自启链接，要用时 `enable && start`
 - **默认已带、不用写**：LuCI 基础、`luci-app-zte-pon`/`zte-sqm`、`zte-core`、`npu-qos`、内核 kmod 等（清单头部有对照表）
 
 **加**：在 `plugins.conf` 写包名（`#` 开头的先取消注释）。
