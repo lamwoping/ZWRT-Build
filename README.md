@@ -153,7 +153,7 @@ Release 说明里会写明本次实际编的上游短 commit，方便复现。
 **减**：写 `-包名`；被设备 `DEVICE_PACKAGES` 强行 select 的减不掉，只会给 `::warning::`。
 **只给一台加**：建 `plugins-<Profile>.conf`，如 `plugins-zte_g7615av5.conf`，优先级高于 `plugins.conf`。目前 G7615AV5 专属的有 `luci-app-wifihistory`（无线连接历史）和 `luci-app-wifischedule`（定时开关 WiFi）——只有它带无线，另外两台不编这两个。
 
-本仓库相对基线额外开了 `luci-app-filetransfer`（文件传输），并把 `luci-app-nikki` 留成注释——要用就取消注释，来源已在 `packages.extra.conf`。
+本仓库相对基线额外开了 `luci-app-filetransfer`（文件传输，官方 26.365.64553，源码随仓库放在 `prebuilt/luci-app-filetransfer/`），并把 `luci-app-nikki` 留成注释——要用就取消注释，来源已在 `packages.extra.conf`。
 
 新插件不在主树/默认 feed 里时：单包写 `packages.extra.conf`（`包名 仓库地址 [子目录]`），整仓 feed 写 `feeds.extra.conf`（`src-git 名字 地址`）。写完先 `check_only`。
 
