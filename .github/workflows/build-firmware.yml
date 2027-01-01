@@ -226,6 +226,11 @@ jobs:
           if [ -d "$cfg/files" ]; then
             mkdir -p files
             cp -a "$cfg/files/." files/
+            # 网页端上传会把脚本存成 644，git 里也未必带着 +x；init.d 下的脚本
+            # 不可执行就等于没打进去，这里统一补回权限。
+            for d in files/etc/init.d files/etc/uci-defaults; do
+              [ -d "$d" ] && find "$d" -type f -exec chmod 755 {} +
+            done
             echo "[i] 已应用 files/ 覆盖目录（并入源码树 files/，编译时打进 rootfs）"
           fi
           echo "[i] 当前配置清单:"
@@ -520,6 +525,35 @@ jobs:
             || { echo "::error::openwrt_release 模板结构与预期不符，品牌描述没写进去"; cat "$RELEASE_TPL"; exit 1; }
 
           echo "[brand] 固件版本描述 = %D %V · ${REPO_SLUG} · %C"
+
+      # ZX279133 现场修复脚本 sr7420-rstctrl 依赖 /dev/mem 写 TOPCRM 寄存器，
+      # 上游内核默认没开 CONFIG_DEVMEM（实测 devmem 直接 ENXIO: can't open '/dev/mem'），
+      # 于是脚本永远空转，0x10e10208 写不回 0x131。这里给目标内核补上开关。
+      - name: 打开内核 /dev/mem（CONFIG_DEVMEM）
+        if: ${{ !inputs.check_only }}
+        run: |
+          set -euo pipefail
+          cd "$BUILD_DIR/repo"
+
+          sub="target/linux/zte/zx279133"
+          mkdir -p "$sub"
+          # 内核配置文件名跟着 KERNEL_PATCHVER 走，先从现有三级文件里推断版本号
+          ver="$(ls -1 "$sub"/config-* target/linux/zte/config-* target/linux/generic/config-* 2>/dev/null \
+                 | sed 's/.*config-//' | head -1 || true)"
+          [ -n "$ver" ] || { echo "::error::找不到任何 target/linux 内核 config-* 文件，无法定位内核版本"; exit 1; }
+          echo "[i] 内核配置版本: $ver"
+
+          # 三级配置里可能已有旧值，先删干净再追加，避免被上游默认值压掉
+          for f in "target/linux/generic/config-$ver" "target/linux/zte/config-$ver" "$sub/config-$ver"; do
+            [ -f "$f" ] || continue
+            sed -i -e '/^CONFIG_DEVMEM=/d' -e '/^# CONFIG_DEVMEM is not set/d' \
+                   -e '/^CONFIG_STRICT_DEVMEM=/d' -e '/^# CONFIG_STRICT_DEVMEM is not set/d' "$f"
+          done
+
+          cfg="$sub/config-$ver"
+          [ -f "$cfg" ] || : > "$cfg"
+          printf 'CONFIG_DEVMEM=y\n# CONFIG_STRICT_DEVMEM is not set\n' >> "$cfg"
+          echo "[OK] $cfg 追加："; grep -n 'DEVMEM' "$cfg"
 
       - name: 下载源码包
         if: ${{ !inputs.check_only }}
