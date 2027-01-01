@@ -526,16 +526,17 @@ jobs:
 
           echo "[brand] 固件版本描述 = %D %V · ${REPO_SLUG} · %C"
 
-      # ZX279133 现场修复脚本 sr7420-rstctrl 依赖 /dev/mem 写 TOPCRM 寄存器，
-      # 上游内核默认没开 CONFIG_DEVMEM（实测 devmem 直接 ENXIO: can't open '/dev/mem'），
-      # 于是脚本永远空转，0x10e10208 写不回 0x131。这里给目标内核补上开关。
+      # ZX279133 现场修复脚本 sr7420-rstctrl 依赖 /dev/mem 写 TOPCRM 寄存器。
+      # 上游 master 目前已经带 CONFIG_DEVMEM=y（target/linux/zte/*/config-7.3），
+      # 这一步是幂等的兜底：万一哪天像 CCI clamp 那样在 subtarget 拆分里回归掉，
+      # 这里还能补回来。走 G7615AV5（zx279132）时也按 SUBTARGET 落到对应目录。
       - name: 打开内核 /dev/mem（CONFIG_DEVMEM）
         if: ${{ !inputs.check_only }}
         run: |
           set -euo pipefail
           cd "$BUILD_DIR/repo"
 
-          sub="target/linux/zte/zx279133"
+          sub="target/linux/zte/${SUBTARGET:-zx279133}"
           mkdir -p "$sub"
           # 内核配置文件名跟着 KERNEL_PATCHVER 走，先从现有三级文件里推断版本号
           ver="$(ls -1 "$sub"/config-* target/linux/zte/config-* target/linux/generic/config-* 2>/dev/null \
